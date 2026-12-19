@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#FBF7EE">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="숙제 알림표">
+  <title>학원 주간 숙제 알림표 🐰</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.88em' font-size='88'%3E🐰%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app" class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true"><img class="brand-miffy" src="assets/miffy/miffy-01.jpg" alt=""></span>
+      <div class="brand-text">
+        <p class="eyebrow">우리 집 2주 숙제판</p>
+        <h1>학원 주간 숙제 알림표</h1>
+      </div>
+    </div>
+    <div class="top-actions">
+      <div class="role-toggle" role="group" aria-label="역할 선택">
+        <button type="button" class="role-btn active" data-role="mom" aria-pressed="true">👩‍👧 엄마</button>
+        <button type="button" class="role-btn" data-role="child" aria-pressed="false">🎒 아이</button>
+      </div>
+      <button type="button" id="syncBtn" class="pill-btn" aria-label="지금 동기화" title="지금 동기화">🔄 <span>동기화</span></button>
+      <button type="button" id="settingsBtn" class="pill-btn icon-only" aria-label="설정" title="설정">⚙️</button>
+    </div>
+  </header>
+
+  <!-- 히어로: 미피 마스코트 + 응원 말풍선 + 완료율 + 💎 보석/도감/상점 -->
+  <section class="hero card" id="hero" aria-label="오늘의 숙제 현황">
+    <div class="hero-main">
+      <div class="hero-mascot" id="mascotWrap"></div>
+      <div class="hero-side">
+        <div class="speech" id="speechBubble" aria-live="polite"></div>
+        <div class="progress-block">
+          <div class="progress-top">
+            <span id="progressLabel" class="progress-label">이번 주 완료율</span>
+            <strong id="progressPct" class="progress-pct">0%</strong>
+          </div>
+          <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar"><div class="progress-fill" id="progressFill"></div></div>
+          <p class="progress-sub" id="progressSub"></p>
+        </div>
+        <div class="badge-row" id="badgeRow"></div>
+      </div>
+    </div>
+
+    <!-- 💎 보석 포인트 · 다음 친구까지 게이지 -->
+    <section class="points-bar" id="pointsBar" aria-label="보석 포인트와 캐릭터 도감">
+      <div class="pb-top">
+        <span class="gem-chip" title="쿠폰 상점에서 쓸 수 있는 보유 보석"><span class="gem-ico" aria-hidden="true">💎</span><b id="pointsVal">0</b><span class="unit">보유</span></span>
+        <span class="rank-chip" title="도감 해금에 쓰는 랭크 포인트"><span aria-hidden="true">🏅</span> 랭크 <b id="rankVal">0</b>P</span>
+        <span class="pb-actions">
+          <button type="button" id="collectionBtn" class="mini-btn">🐾 도감 <span id="colCount">1/72</span></button>
+          <button type="button" id="shopBtn" class="mini-btn shop">🎁 쿠폰 상점 <span id="shopBadge" class="badge" hidden>0</span></button>
+        </span>
+      </div>
+      <div class="pb-gauge-row">
+        <div class="gauge-wrap">
+          <div class="gauge-text"><span id="nextCharText">다음 친구까지</span><span id="nextCharPct"></span></div>
+          <div class="gauge" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="nextGauge"><div id="gaugeFill"></div></div>
+        </div>
+        <span class="equipped-line" id="equippedLine">지금 응원: 분홍 후드 미피 🐰</span>
+      </div>
+    </section>
+    <div class="confetti-layer" id="confetti" aria-hidden="true"></div>
+  </section>
+
+  <nav class="view-tabs" role="tablist" aria-label="보기 기간">
+    <button type="button" role="tab" class="tab active" data-view="this" aria-selected="true">이번 주</button>
+    <button type="button" role="tab" class="tab" data-view="next" aria-selected="false">다음 주</button>
+    <button type="button" role="tab" class="tab" data-view="both" aria-selected="false">2주 한눈에</button>
+  </nav>
+  <div class="board-bar">
+    <p class="week-caption" id="weekCaption"></p>
+    <div class="density-toggle" role="group" aria-label="보기 크기">
+      <button type="button" class="density-btn active" data-density="compact" aria-pressed="true">한눈에</button>
+      <button type="button" class="density-btn" data-density="roomy" aria-pressed="false">크게</button>
+    </div>
+    <button type="button" id="addBtn" class="primary-btn">＋ 숙제 올리기</button>
+  </div>
+
+  <section id="board" class="board" aria-live="polite"></section>
+
+  <!-- 🗓️ 52주 완주 스탬프 보드 -->
+  <section class="stamp-card card" id="stampCard" aria-label="52주 완주 스탬프"></section>
+
+  <footer class="footnote">
+    <span id="syncStatus" class="status-pill" data-status="local"><i class="dot"></i><span id="syncStatusText">기기에 저장</span></span>
+    <span id="lastSync" class="last-sync"></span>
+  </footer>
+</div>
+
+<!-- 미션 컴플리트 · 해금 축하 배너 -->
+<div class="celebrate" id="celebrate" hidden>
+  <div class="celebrate-card" role="status" aria-live="assertive">
+    <div class="celebrate-emoji" id="celEmoji" aria-hidden="true">🎉</div>
+    <h2 id="celTitle">미션 컴플리트!</h2>
+    <p id="celBody"></p>
+    <p id="celUnlock" class="cel-unlock" hidden></p>
+  </div>
+</div>
+
+<!-- 숙제 올리기/수정 모달 -->
+<div class="modal-backdrop" id="addModal" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+    <div class="modal-head">
+      <h2 id="addTitle">숙제 올리기</h2>
+      <button type="button" class="close-btn" data-close aria-label="닫기">✕</button>
+    </div>
+    <form id="hwForm" class="modal-body" novalidate>
+      <div class="field">
+        <div class="flabel-row"><span class="flabel">학원</span><span class="fhint">누르면 선택돼요</span></div>
+        <div class="chip-row" id="acPick"></div>
+        <div class="inline-add">
+          <input type="text" id="newAcInput" placeholder="새 학원 이름 (예: 피아노)" maxlength="20" autocomplete="off">
+          <button type="button" id="newAcAdd" class="mini-btn">＋ 추가</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="flabel" for="pasteBox">공지·캡처 글 붙여넣기 <span class="fhint">요일·날짜·학원을 자동으로 찾아요</span></label>
+        <textarea id="pasteBox" rows="3" placeholder="예) [이영신EST] 다음주 화요일까지 영어 워크북 p.24~26 풀고 단어 30개 암기&#10;수요일까지 생각하는 황소 수학 오답노트 3문제"></textarea>
+        <div class="parse-actions"><button type="button" id="parseBtn" class="mini-btn">🔎 자동 인식</button><button type="button" id="pasteClear" class="text-btn">지우기</button></div>
+        <div id="parseResult" class="parse-result" aria-live="polite" hidden></div>
+      </div>
+
+      <div class="field">
+        <div class="flabel-row"><span class="flabel">날짜 · 요일</span><span id="dayEcho" class="day-echo"></span></div>
+        <div class="date-strip" id="dateStrip"></div>
+        <input type="date" id="dateInput" aria-label="직접 날짜 고르기">
+      </div>
+
+      <div class="field">
+        <label class="flabel" for="titleInput">숙제 제목</label>
+        <input type="text" id="titleInput" maxlength="80" placeholder="예) 수학 워크북 p.32~35" autocomplete="off">
+      </div>
+
+      <div class="field">
+        <label class="flabel" for="detailInput">메모 (선택)</label>
+        <textarea id="detailInput" rows="2" placeholder="틀린 문제는 오답노트에 다시 풀기"></textarea>
+      </div>
+
+      <div class="field">
+        <label class="flabel" for="imgInput">캡처 사진 붙이기 (선택)</label>
+        <input type="file" id="imgInput" accept="image/*" class="file-input">
+        <div id="imgPreview" class="img-preview" hidden>
+          <img id="imgPreviewEl" alt="첨부한 사진 미리보기">
+          <button type="button" id="imgRemove" class="text-btn">사진 빼기</button>
+        </div>
+        <p class="tip">📸 사진 속 글자는 앱에서 자동으로 읽지 않아요. 캡처를 <b>피클 채팅</b>으로 보내면 시트에 바로 넣어 드려요. 붙인 사진은 이 기기에서만 보여요.</p>
+      </div>
+
+      <div class="modal-foot">
+        <button type="button" id="deleteBtn" class="ghost-btn danger" hidden>삭제하기</button>
+        <span class="grow"></span>
+        <button type="button" class="ghost-btn" data-close>취소</button>
+        <button type="submit" id="saveBtn" class="primary-btn">저장</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 설정 모달 -->
+<div class="modal-backdrop" id="settingsModal" hidden>
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+    <div class="modal-head">
+      <h2 id="setTitle">⚙️ 설정</h2>
+      <button type="button" class="close-btn" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <section class="set-block">
+        <h3><span class="num">1</span> 구글 시트 연결</h3>
+        <p class="hint">Apps Script 웹앱 URL(…/exec)을 붙여넣고 <b>연결 테스트</b>를 눌러 주세요. 연결되면 엄마 폰과 아이 폰이 같은 시트를 실시간으로 같이 봐요.</p>
+        <input type="url" id="apiInput" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false" inputmode="url">
+        <div class="btn-row">
+          <button type="button" id="testBtn" class="mini-btn">🔌 연결 테스트</button>
+          <button type="button" id="saveApiBtn" class="primary-btn small">저장하고 동기화</button>
+          <button type="button" id="disconnectBtn" class="ghost-btn small" hidden>연결 해제</button>
+        </div>
+        <p id="apiTestResult" class="api-result" aria-live="polite"></p>
+      </section>
+
+      <section class="set-block">
+        <h3><span class="num">2</span> 아이에게 보낼 링크</h3>
+        <p class="hint">이 링크를 카톡으로 보내면 아이 폰에서는 설정 없이 바로 같은 숙제판이 열려요.</p>
+        <div class="link-row">
+          <input type="text" id="shareLink" readonly aria-label="아이에게 보낼 링크">
+          <button type="button" id="copyLinkBtn" class="primary-btn small">📋 복사</button>
+        </div>
+      </section>
+
+      <section class="set-block">
+        <h3><span class="num">3</span> 학원 목록</h3>
+        <p class="hint">학원 이름·아이콘·색·기본 요일을 바꾸고 <b>학원 목록 저장</b>을 누르세요. 기본 요일은 주간 알림표에 학원 칩으로 자동으로 표시돼요.</p>
+        <div id="acList" class="ac-list"></div>
+        <div class="inline-add">
+          <input type="text" id="acNewName" placeholder="학원 이름 (예: 피아노)" maxlength="20" autocomplete="off">
+          <button type="button" id="acAddBtn" class="mini-btn">＋ 학원 추가</button>
+        </div>
+        <div class="btn-row"><button type="button" id="saveAcBtn" class="primary-btn small">학원 목록 저장</button></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- 🐾 캐릭터 도감 모달 -->
+<div class="modal-backdrop" id="collectionModal" hidden>
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="colTitle">
+    <div class="modal-head">
+      <h2 id="colTitle">🐾 미피 친구 도감 <small id="colSub">72종</small></h2>
+      <button type="button" class="close-btn" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="col-top">
+        <span class="gem-chip big">💎 <b id="colPoints">0</b><span class="unit">사용 가능</span></span>
+        <span class="rank-chip">🏅 랭크 <b id="colRank">0</b>P</span>
+        <p class="hint">숙제 1개 체크 <b>+10💎</b> · 그 날 숙제를 모두 끝내면 <b>+20💎</b> 보너스! 체크를 풀면 보석도 줄어요. <b>랭크 포인트</b>로 친구가 열리고, <b>보유 보석</b>은 쿠폰 상점에서 써요.</p>
+      </div>
+      <div id="colGrid" class="col-grid"></div>
+      <p class="hint col-foot">해금된 미피를 누르면 메인 배너에 바로 장착돼요. 1년(52주) 동안 모으면 <b>생일 케이크 미피</b>까지!</p>
+    </div>
+  </div>
+</div>
+
+<!-- 🎁 보석 쿠폰 상점 모달 -->
+<div class="modal-backdrop" id="shopModal" hidden>
+  <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
+    <div class="modal-head">
+      <h2 id="shopTitle">🎁 보석 쿠폰 상점</h2>
+      <button type="button" class="close-btn" data-close aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="shop-top">
+        <span class="gem-chip big">💎 <b id="shopBalance">0</b><span class="unit">사용 가능</span></span>
+        <span id="shopReserved" class="rank-chip" hidden></span>
+        <p class="hint" id="shopModeHint"></p>
+      </div>
+
+      <section class="set-block">
+        <h3><span class="num">1</span> 교환 신청 내역 <span id="reqCount" class="badge" hidden>0</span></h3>
+        <div id="reqList" class="req-list"></div>
+      </section>
+
+      <section class="set-block">
+        <h3><span class="num">2</span> 보상 쿠폰</h3>
+        <div id="couponList" class="coupon-list"></div>
+        <div id="couponEditor" hidden>
+          <div id="cpEditList" class="cp-edit-list"></div>
+          <div class="cp-add-row">
+            <input type="text" id="cpNewIcon" placeholder="🎁" maxlength="4" aria-label="쿠폰 아이콘">
+            <input type="text" id="cpNewTitle" placeholder="쿠폰 이름 (예: 영화관 가기)" maxlength="24" aria-label="쿠폰 이름">
+            <input type="number" id="cpNewCost" placeholder="보석" min="0" step="10" aria-label="필요 보석">
+            <button type="button" id="cpAddBtn" class="mini-btn">＋ 추가</button>
+          </div>
+          <input type="text" id="cpNewDesc" placeholder="설명 (선택)" maxlength="50" aria-label="쿠폰 설명">
+          <div class="btn-row"><button type="button" id="cpSaveBtn" class="primary-btn small">쿠폰 저장</button><span class="hint">엄마 모드에서만 보이고 저장돼요.</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
